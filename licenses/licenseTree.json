@@ -1,10 +1,10 @@
 {
-  "version": "1.1.102",
+  "version": "1.1.103",
   "name": "@dpuse/dpuse-connector-opfs",
   "dependencies": {
     "@dpuse/dpuse-development": {
-      "version": "1.1.116",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.116.tgz",
+      "version": "1.1.117",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.117.tgz",
       "overridden": false,
       "dependencies": {
         "@cyclonedx/cyclonedx-npm": {
@@ -125,7 +125,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.275"
+          "version": "1.0.276"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -201,8 +201,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.275",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.275.tgz",
+      "version": "1.0.276",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.276.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
