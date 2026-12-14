@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-connector-opfs",
-    "version": "1.1.101",
+    "version": "1.1.102",
     "private": false,
     "description": "Reads files added to the browser's private file system (OPFS).",
     "license": "MIT",
@@ -45,9 +45,8 @@
     "prettier": "@dpuse/dpuse-development/prettierrc",
     "allowScripts": {
         "fsevents@2.3.3": true,
-        "unrs-resolver@1.12.2": true,
         "esbuild@0.28.2": true,
-        "workerd@1.20261201.1": true
+        "workerd@1.20261208.1": true
     },
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
@@ -65,17 +64,17 @@
     },
     "devDependencies": {
         "@dpuse/dpuse-development": "^1.1.114",
-        "@dpuse/eslint-config-dpuse": "^1.1.110",
-        "@types/node": "^26.6.11",
+        "@dpuse/eslint-config-dpuse": "^1.1.111",
+        "@types/node": "^26.6.12",
         "@types/trusted-types": "^2.0.7",
         "@vitest/coverage-v8": "^5.1.2",
-        "eslint": "^10.16.0",
-        "prettier": "^3.10.2",
+        "eslint": "^10.17.0",
+        "prettier": "^3.10.3",
         "sonda": "^0.14.0",
         "typescript": "^6.0.3",
-        "vite": "^8.4.1",
+        "vite": "^8.4.3",
         "vite-plugin-dts": "^5.1.2",
         "vitest": "^5.1.2",
-        "wrangler": "^4.171.0"
+        "wrangler": "^4.173.1"
     }
 }
