@@ -1,0 +1,90 @@
+{
+  "metadata": {
+    "version": "0.14.0",
+    "generatedAt": "2026-12-14T11:42:43.845Z",
+    "integration": "vite",
+    "sources": false,
+    "gzip": true,
+    "brotli": false
+  },
+  "resources": [
+    {
+      "kind": "sourcemap",
+      "name": "[unassigned]",
+      "type": "other",
+      "format": "other",
+      "uncompressed": 0,
+      "parent": null
+    },
+    {
+      "kind": "chunk",
+      "name": "[unassigned]",
+      "type": "other",
+      "format": "other",
+      "uncompressed": 5048,
+      "gzip": 257,
+      "brotli": 0,
+      "parent": "dist/dpuse-connector-opfs.es.js"
+    },
+    {
+      "kind": "asset",
+      "name": "dist/dpuse-connector-opfs.es.js",
+      "type": "script",
+      "uncompressed": 53815,
+      "gzip": 12123,
+      "brotli": 0
+    },
+    {
+      "kind": "filesystem",
+      "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
+      "type": "script",
+      "format": "esm",
+      "uncompressed": 76356
+    },
+    {
+      "kind": "chunk",
+      "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
+      "type": "script",
+      "format": "esm",
+      "uncompressed": 43327,
+      "gzip": 9874,
+      "brotli": 0,
+      "parent": "dist/dpuse-connector-opfs.es.js"
+    },
+    {
+      "kind": "filesystem",
+      "name": "src/index.ts",
+      "type": "script",
+      "format": "esm",
+      "uncompressed": 9533
+    },
+    {
+      "kind": "chunk",
+      "name": "src/index.ts",
+      "type": "script",
+      "format": "esm",
+      "uncompressed": 5440,
+      "gzip": 1991,
+      "brotli": 0,
+      "parent": "dist/dpuse-connector-opfs.es.js"
+    }
+  ],
+  "connections": [
+    {
+      "kind": "entrypoint",
+      "source": "dist/dpuse-connector-opfs.es.js",
+      "target": "src/index.ts",
+      "original": null
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "@dpuse/dpuse-shared",
+      "paths": [
+        "node_modules/@dpuse/dpuse-shared"
+      ]
+    }
+  ],
+  "issues": [],
+  "sourcemaps": []
+}
