@@ -32,8 +32,10 @@
             "maxConnectionCount": 1
         }
     },
+    "isAvailableToGuests": true,
     "itemTypeId": "file",
     "lastUpdatedAt": null,
+    "proxyHosts": [],
     "status": null,
     "statusId": "alpha",
     "typeId": "connector",
