@@ -60,10 +60,10 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.275"
+        "@dpuse/dpuse-shared": "^1.0.276"
     },
     "devDependencies": {
-        "@dpuse/dpuse-development": "^1.1.116",
+        "@dpuse/dpuse-development": "^1.1.117",
         "@dpuse/eslint-config-dpuse": "^1.1.111",
         "@types/node": "^26.6.12",
         "@types/trusted-types": "^2.0.7",
