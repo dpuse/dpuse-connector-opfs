@@ -8,13 +8,18 @@
     },
     "actionNames": [
         "auditObjectContent",
+        "createFolder",
+        "dropFolder",
+        "dropObject",
         "getObject",
         "getReadableStream",
         "indexObjectStructure",
         "listNodes",
         "listObjectStructureEntries",
         "previewObject",
-        "retrieveRecords"
+        "renameNode",
+        "retrieveRecords",
+        "writeObjectContent"
     ],
     "category": null,
     "categoryId": "fileStore",
@@ -33,9 +38,9 @@
     "statusId": "alpha",
     "typeId": "connector",
     "usage": null,
-    "usageId": "source",
+    "usageId": "bidirectional",
     "vendorAccountURL": null,
     "vendorDocumentationURL": null,
     "vendorHomeURL": null,
-    "version": "1.1.102"
+    "version": "1.1.103"
 }

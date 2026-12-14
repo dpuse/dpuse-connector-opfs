@@ -2,9 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
+import { findNodeErrorId } from '@dpuse/dpuse-shared';
 import type { AuditObjectContentOptions, ConnectorActionName, ConnectorUtilities, DeclaredColumnConfig, GetObjectOptions } from '@dpuse/dpuse-shared';
 import type { IndexObjectStructureOptions, ListObjectStructureEntriesOptions } from '@dpuse/dpuse-shared';
-import type { ParsedRecordsChunk, PreviewObjectOptions, RetrieveRecordsOptions, RetrieveRecordsSummary } from '@dpuse/dpuse-shared';
+import type { ParsedRecordsChunk, PreviewObjectOptions, RetrieveRecordsOptions } from '@dpuse/dpuse-shared';
+import type { RetrieveRecordsSummary, WriteObjectContentOptions } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import config from '~/config.json';
@@ -26,7 +28,8 @@ interface HeldFileRead {
 
 interface Operation {
     name: string;
-    isAbortable: boolean; // Takes the request's signal.
+    isAbortable: boolean; // Takes the request's signal while it reads a file.
+    isChange?: boolean; // Changes the files, so it checks the request's signal before it starts.
     start: (connector: Connector, signal?: AbortSignal) => Promise<unknown>; // 'signal' stands in for the one the engine adds to a request the app names.
 }
 
@@ -108,8 +111,10 @@ const CONNECTOR_UTILITIES: ConnectorUtilities = {
 const CONNECTOR_ACTION_NAMES = Object.keys({
     auditObjectContent: true,
     closeStore: true,
+    createFolder: true,
     createObject: true,
     describeConnection: true,
+    dropFolder: true,
     dropObject: true,
     findObject: true,
     getInfo: true,
@@ -124,8 +129,10 @@ const CONNECTOR_ACTION_NAMES = Object.keys({
     previewObject: true,
     queryRecords: true,
     removeRecords: true,
+    renameNode: true,
     retrieveRecords: true,
-    upsertRecords: true
+    upsertRecords: true,
+    writeObjectContent: true
 } satisfies Record<ConnectorActionName, true>);
 
 const EMPTY_SUMMARY: RetrieveRecordsSummary = { recordCount: 0 };
@@ -178,14 +185,46 @@ const OPERATIONS: Operation[] = [
         name: 'auditObjectContent',
         isAbortable: true,
         start: (connector, signal) => connector.auditObjectContent(buildAuditOptions({ signal }), vi.fn())
+    },
+    {
+        name: 'writeObjectContent',
+        isAbortable: false,
+        isChange: true,
+        start: (connector, signal) => connector.writeObjectContent(buildWriteOptions({ signal }), new Blob(['a,b\n']), vi.fn())
+    },
+    {
+        name: 'createFolder',
+        isAbortable: false,
+        isChange: true,
+        start: (connector, signal) => connector.createFolder({ path: '/Imports', signal })
+    },
+    {
+        name: 'renameNode',
+        isAbortable: false,
+        isChange: true,
+        start: (connector, signal) => connector.renameNode({ name: 'indicators.csv', path: OBJECT_PATH, signal })
+    },
+    {
+        name: 'dropObject',
+        isAbortable: false,
+        isChange: true,
+        start: (connector, signal) => connector.dropObject({ path: OBJECT_PATH, signal })
+    },
+    {
+        name: 'dropFolder',
+        isAbortable: false,
+        isChange: true,
+        start: (connector, signal) => connector.dropFolder({ path: '/Encoding Samples', signal })
     }
 ];
 const ABORTABLE_OPERATIONS = OPERATIONS.filter((operation) => operation.isAbortable);
+const CHANGE_OPERATIONS = OPERATIONS.filter((operation) => operation.isChange === true);
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Set by 'holdFileReads', so every file read waits until the test releases it.
 const fileReads: { held: HeldFileRead | undefined } = { held: undefined };
+const fileMoves = { isSupported: true }; // Cleared to stand in for a browser whose file handles have no 'move'.
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -194,6 +233,7 @@ describe('Connector', () => {
         vi.unstubAllGlobals();
         tools.byName = {};
         fileReads.held = undefined;
+        fileMoves.isSupported = true;
         for (const mock of Object.values(shared)) mock.mockReset();
     });
 
@@ -243,6 +283,14 @@ describe('Connector', () => {
 
             await expect(laterOperation).rejects.toMatchObject({ name: 'AbortError' });
             await expect(earlierOperation).resolves.not.toThrow();
+        });
+
+        it.each(CHANGE_OPERATIONS)('changes nothing when $name starts on an aborted request', async ({ start }) => {
+            const contents = stubFileSystem();
+            const pathsBefore = listFakePaths(contents);
+
+            await expect(start(createConnector(), AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' });
+            expect(listFakePaths(contents)).toEqual(pathsBefore);
         });
     });
 
@@ -672,6 +720,224 @@ describe('Connector', () => {
             await expect(createConnector().auditObjectContent(buildAuditOptions(), vi.fn())).rejects.toThrow('Bad CSV.');
         });
     });
+    describe('writeObjectContent', () => {
+        it('writes a new file, making the folders above it, and reports the bytes written', async () => {
+            const contents = stubFileSystem();
+            const chunk = vi.fn<(byteCount: number) => void>();
+
+            await createConnector().writeObjectContent(buildWriteOptions({ path: '/Imports/2026/sales.csv' }), new Blob([OBJECT_TEXT]), chunk);
+
+            expect(await readFakeFile(contents, '/Imports/2026/sales.csv')).toBe(OBJECT_TEXT);
+            expect(chunk.mock.calls.reduce((byteCount, [chunkByteCount]) => byteCount + chunkByteCount, 0)).toBe(OBJECT_TEXT.length);
+        });
+
+        it('replaces a file when asked to', async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().writeObjectContent(buildWriteOptions({ canReplace: true, path: OBJECT_PATH }), new Blob(['new']), vi.fn());
+
+            expect(await readFakeFile(contents, OBJECT_PATH)).toBe('new');
+        });
+
+        // The node error lets the app ask the user whether to replace the file.
+        it('leaves a file alone and says the name is taken when not asked to replace it', async () => {
+            const contents = stubFileSystem();
+
+            const error = await readFailure(createConnector().writeObjectContent(buildWriteOptions({ path: OBJECT_PATH }), new Blob(['new']), vi.fn()));
+
+            expect(error).toMatchObject({ message: "'/WDI_Data.csv' already exists." });
+            expect(findNodeErrorId(error)).toBe('nameTaken');
+            expect(await readFakeFile(contents, OBJECT_PATH)).toBe(OBJECT_TEXT);
+        });
+
+        it('says the name is taken by a folder, even when asked to replace', async () => {
+            stubFileSystem();
+
+            const error = await readFailure(createConnector().writeObjectContent(buildWriteOptions({ canReplace: true, path: '/Shared' }), new Blob(['new']), vi.fn()));
+
+            expect(findNodeErrorId(error)).toBe('nameTaken');
+        });
+
+        it('says the name is taken when a file stands where a folder above it would go', async () => {
+            stubFileSystem();
+
+            const error = await readFailure(createConnector().writeObjectContent(buildWriteOptions({ path: `${OBJECT_PATH}/sales.csv` }), new Blob(['new']), vi.fn()));
+
+            expect(error).toMatchObject({ message: "A file already has the path '/WDI_Data.csv'." });
+            expect(findNodeErrorId(error)).toBe('nameTaken');
+        });
+
+        it('leaves a file it was replacing as it was when the write is aborted part-way', async () => {
+            const contents = stubFileSystem();
+            const abortController = new AbortController();
+            const options = buildWriteOptions({ canReplace: true, path: OBJECT_PATH, signal: abortController.signal });
+
+            await expect(
+                createConnector().writeObjectContent(options, new Blob(['new']), () => {
+                    abortController.abort();
+                })
+            ).rejects.toMatchObject({ name: 'AbortError' });
+            expect(await readFakeFile(contents, OBJECT_PATH)).toBe(OBJECT_TEXT);
+        });
+
+        it('leaves no new file behind when the write is aborted part-way', async () => {
+            const contents = stubFileSystem();
+            const abortController = new AbortController();
+            const options = buildWriteOptions({ path: '/sales.csv', signal: abortController.signal });
+
+            await expect(
+                createConnector().writeObjectContent(options, new Blob(['new']), () => {
+                    abortController.abort();
+                })
+            ).rejects.toMatchObject({ name: 'AbortError' });
+            expect(findFakeEntry(contents, '/sales.csv')).toBeUndefined();
+        });
+    });
+
+    describe('createFolder', () => {
+        it('makes a folder and any folder above it that is missing', async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().createFolder({ path: '/Imports/2026' });
+
+            expect(findFakeEntry(contents, '/Imports/2026')).toEqual({});
+        });
+
+        it('leaves a folder that is already there as it is', async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().createFolder({ path: '/Encoding Samples' });
+
+            expect(listFakePaths(contents)).toEqual(listFakePaths(FILES));
+        });
+
+        it('says the name is taken when a file has the path', async () => {
+            stubFileSystem();
+
+            const error = await readFailure(createConnector().createFolder({ path: OBJECT_PATH }));
+
+            expect(findNodeErrorId(error)).toBe('nameTaken');
+        });
+    });
+
+    describe('renameNode', () => {
+        it('renames a file in its folder and returns its new path', async () => {
+            const contents = stubFileSystem();
+
+            expect(await createConnector().renameNode({ name: 'indicators.csv', path: OBJECT_PATH })).toEqual({ path: '/indicators.csv' });
+            expect(await readFakeFile(contents, '/indicators.csv')).toBe(OBJECT_TEXT);
+            expect(findFakeEntry(contents, OBJECT_PATH)).toBeUndefined();
+        });
+
+        it('copies a file and removes the original in a browser that cannot move files', async () => {
+            fileMoves.isSupported = false;
+            const contents = stubFileSystem();
+
+            await createConnector().renameNode({ name: 'indicators.csv', path: OBJECT_PATH });
+
+            expect(await readFakeFile(contents, '/indicators.csv')).toBe(OBJECT_TEXT);
+            expect(findFakeEntry(contents, OBJECT_PATH)).toBeUndefined();
+        });
+
+        it('renames a folder with everything in it', async () => {
+            const contents = stubFileSystem();
+
+            expect(await createConnector().renameNode({ name: 'Common', path: '/Shared' })).toEqual({ path: '/Common' });
+            expect(listFakePaths(contents)).toEqual(
+                listFakePaths(FILES)
+                    .map((path) => path.replace(/^\/Shared/u, '/Common'))
+                    .toSorted(comparePaths)
+            );
+        });
+
+        it("gives a file's resource the new name too, so it stays beside the file", async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().renameNode({ name: 'staff.csv', path: PEOPLE_PATH });
+
+            expect(listFakePaths(contents)).toEqual(expect.arrayContaining(['/Shared/Application/staff.csv', '/Shared/Application/staff.resource.json']));
+            expect(findFakeEntry(contents, '/Shared/Application/people.resource.json')).toBeUndefined();
+        });
+
+        it('leaves a resource that another file shares', async () => {
+            const contents = stubFileSystem({
+                'people.csv': new File(['a\n'], 'people.csv'),
+                'people.json': new File(['[]'], 'people.json'),
+                'people.resource.json': new File(['{}'], 'people.resource.json')
+            });
+
+            await createConnector().renameNode({ name: 'staff.csv', path: '/people.csv' });
+
+            expect(listFakePaths(contents)).toEqual(['/people.json', '/people.resource.json', '/staff.csv']);
+        });
+
+        it('says the name is taken when a file or folder in the same folder has it', async () => {
+            const contents = stubFileSystem();
+
+            const error = await readFailure(createConnector().renameNode({ name: 'orders.json', path: OBJECT_PATH }));
+
+            expect(findNodeErrorId(error)).toBe('nameTaken');
+            expect(listFakePaths(contents)).toEqual(listFakePaths(FILES));
+        });
+
+        it.each(['', '.', '..', 'a/b', String.raw`a\b`])("rejects '%s' as a name", async (name) => {
+            stubFileSystem();
+
+            await expect(createConnector().renameNode({ name, path: OBJECT_PATH })).rejects.toThrow(`'${name}' isn't a valid name.`);
+        });
+
+        it('fails when the file or folder does not exist', async () => {
+            stubFileSystem();
+
+            await expect(createConnector().renameNode({ name: 'other.csv', path: '/missing.csv' })).rejects.toThrow("'/missing.csv' not found.");
+        });
+    });
+
+    describe('dropObject', () => {
+        it('drops a file', async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().dropObject({ path: OBJECT_PATH });
+
+            expect(findFakeEntry(contents, OBJECT_PATH)).toBeUndefined();
+        });
+
+        it("drops a file's resource with it", async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().dropObject({ path: PEOPLE_PATH });
+
+            expect(listFakePaths(contents)).toEqual(listFakePaths(FILES).filter((path) => !path.startsWith('/Shared/Application/people.')));
+        });
+
+        it('fails for a folder', async () => {
+            stubFileSystem();
+
+            await expect(createConnector().dropObject({ path: '/Shared' })).rejects.toThrow("File '/Shared' not found.");
+        });
+    });
+
+    describe('dropFolder', () => {
+        it('drops a folder and everything in it', async () => {
+            const contents = stubFileSystem();
+
+            await createConnector().dropFolder({ path: '/Shared' });
+
+            expect(listFakePaths(contents)).toEqual(listFakePaths(FILES).filter((path) => !path.startsWith('/Shared')));
+        });
+
+        it.each(['', '/'])("refuses to drop the files folder as '%s'", async (path) => {
+            stubFileSystem();
+
+            await expect(createConnector().dropFolder({ path })).rejects.toThrow("The files folder can't be dropped.");
+        });
+
+        it('fails for a file', async () => {
+            stubFileSystem();
+
+            await expect(createConnector().dropFolder({ path: OBJECT_PATH })).rejects.toThrow(`Folder '${OBJECT_PATH}' not found.`);
+        });
+    });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -732,6 +998,10 @@ function buildPreviewOptions(overrides: Partial<PreviewObjectOptions> = {}): Pre
     };
 }
 
+function buildWriteOptions(overrides: Partial<WriteObjectContentOptions> = {}): WriteObjectContentOptions {
+    return { canReplace: false, path: '/sales.csv', ...overrides };
+}
+
 function buildRetrieveOptions(overrides: Partial<RetrieveRecordsOptions> = {}): RetrieveRecordsOptions {
     return { chunkSize: undefined, dataFormatId: 'dtv', encodingId: 'utf-8', parserId: undefined, path: OBJECT_PATH, valueDelimiterId: ',', ...overrides };
 }
@@ -764,9 +1034,50 @@ function recordListedStreamText(listResult: unknown): { value: string | undefine
     return streamText;
 }
 
-// Stands in for the browser's private file system, with the files folder holding the contents given.
-function stubFileSystem(filesFolderContents: FakeFolderContents = FILES): void {
-    vi.stubGlobal('navigator', { storage: { getDirectory: () => Promise.resolve(buildFakeFolder('', { files: filesFolderContents })) } });
+// Stands in for the browser's private file system, with the files folder holding a copy of the contents given. Returns
+// the copy, which the connector's changes go to.
+function stubFileSystem(filesFolderContents: FakeFolderContents = FILES): FakeFolderContents {
+    const contents = copyFakeFolderContents(filesFolderContents);
+    vi.stubGlobal('navigator', { storage: { getDirectory: () => Promise.resolve(buildFakeFolder('', { files: contents })) } });
+    return contents;
+}
+
+function copyFakeFolderContents(contents: FakeFolderContents): FakeFolderContents {
+    return Object.fromEntries(Object.entries(contents).map(([name, entry]) => [name, entry instanceof File ? entry : copyFakeFolderContents(entry)]));
+}
+
+function findFakeEntry(contents: FakeFolderContents, path: string): FakeFolderContents | File | undefined {
+    let entry: FakeFolderContents | File | undefined = contents;
+    for (const name of path.split('/')) {
+        if (name !== '') entry = entry == null || entry instanceof File ? undefined : entry[name];
+    }
+    return entry;
+}
+
+async function readFakeFile(contents: FakeFolderContents, path: string): Promise<string> {
+    const entry = findFakeEntry(contents, path);
+    if (!(entry instanceof File)) throw new TypeError(`No file at '${path}'.`);
+    return entry.text();
+}
+
+// Every file and folder below a folder, by path, in order.
+function listFakePaths(contents: FakeFolderContents, folderPath = ''): string[] {
+    return Object.entries(contents)
+        .flatMap(([name, entry]) => [`${folderPath}/${name}`, ...(entry instanceof File ? [] : listFakePaths(entry, `${folderPath}/${name}`))])
+        .toSorted(comparePaths);
+}
+
+function comparePaths(left: string, right: string): number {
+    return left.localeCompare(right);
+}
+
+async function readFailure(operation: Promise<unknown>): Promise<unknown> {
+    try {
+        await operation;
+    } catch (error) {
+        return error;
+    }
+    throw new Error('The operation did not fail.');
 }
 
 // Makes every file read wait for 'release'. Settles once the first read has started.
@@ -777,43 +1088,86 @@ function holdFileReads(release: Promise<void>): Promise<void> {
 }
 
 // The parts of a folder handle the connector uses. A missing name fails with 'NotFoundError', and a name of the wrong
-// kind with 'TypeMismatchError', as the browser's do.
+// kind with 'TypeMismatchError', as the browser's do. Changes go to the contents given.
 function buildFakeFolder(name: string, contents: FakeFolderContents): FileSystemDirectoryHandle {
-    const findEntry = (entryName: string, kind: 'directory' | 'file'): FakeFolderContents | File => {
+    const findEntry = (entryName: string, kind: 'directory' | 'file', canCreate: boolean): FakeFolderContents | File => {
+        if (canCreate && contents[entryName] == null) contents[entryName] = kind === 'file' ? new File([], entryName) : {};
         const entry = contents[entryName];
         if (entry == null) throw new DOMException(`'${entryName}' not found.`, 'NotFoundError');
         if (entry instanceof File !== (kind === 'file')) throw new DOMException(`'${entryName}' is the wrong kind.`, 'TypeMismatchError');
         return entry;
     };
-    const openFolder = (entryName: string): FileSystemDirectoryHandle => buildFakeFolder(entryName, findEntry(entryName, 'directory') as FakeFolderContents);
-    const openFile = (entryName: string): FileSystemFileHandle => buildFakeFileHandle(findEntry(entryName, 'file') as File);
+    const openFolder = (entryName: string, canCreate: boolean): FileSystemDirectoryHandle =>
+        buildFakeFolder(entryName, findEntry(entryName, 'directory', canCreate) as FakeFolderContents);
+    const openFile = (entryName: string, canCreate: boolean): FileSystemFileHandle => {
+        findEntry(entryName, 'file', canCreate);
+        return buildFakeFileHandle(contents, entryName);
+    };
+    const removeEntry = (entryName: string, options?: FileSystemRemoveOptions): void => {
+        const entry = contents[entryName];
+        if (entry == null) throw new DOMException(`'${entryName}' not found.`, 'NotFoundError');
+        if (!(entry instanceof File) && Object.keys(entry).length > 0 && options?.recursive !== true) {
+            throw new DOMException(`'${entryName}' is not empty.`, 'InvalidModificationError');
+        }
+        Reflect.deleteProperty(contents, entryName);
+    };
     const folder = {
         kind: 'directory',
         name,
-        getDirectoryHandle: (entryName: string) => Promise.try(() => openFolder(entryName)),
-        getFileHandle: (entryName: string) => Promise.try(() => openFile(entryName)),
+        getDirectoryHandle: (entryName: string, options?: FileSystemGetDirectoryOptions) => Promise.try(() => openFolder(entryName, options?.create === true)),
+        getFileHandle: (entryName: string, options?: FileSystemGetFileOptions) => Promise.try(() => openFile(entryName, options?.create === true)),
+        removeEntry: (entryName: string, options?: FileSystemRemoveOptions) =>
+            Promise.try(() => {
+                removeEntry(entryName, options);
+            }),
         values: async function* (): AsyncGenerator<FileSystemDirectoryHandle | FileSystemFileHandle> {
             for (const [entryName, entry] of Object.entries(contents)) {
                 await Promise.resolve(); // Hands each entry over a turn later, as the browser does.
-                yield entry instanceof File ? buildFakeFileHandle(entry) : buildFakeFolder(entryName, entry);
+                yield entry instanceof File ? buildFakeFileHandle(contents, entryName) : buildFakeFolder(entryName, entry);
             }
         }
     };
     return folder as unknown as FileSystemDirectoryHandle;
 }
 
-function buildFakeFileHandle(file: File): FileSystemFileHandle {
+// The file is looked up when it is read, so a handle sees the file as it is then.
+function buildFakeFileHandle(folderContents: FakeFolderContents, name: string): FileSystemFileHandle {
+    const moveFile = (newName: string): void => {
+        folderContents[newName] = new File([folderContents[name] as File], newName);
+        Reflect.deleteProperty(folderContents, name);
+    };
     const fileHandle = {
         kind: 'file',
-        name: file.name,
+        name,
+        createWritable: () => Promise.resolve(buildFakeWritable(folderContents, name)),
         getFile: async (): Promise<File> => {
             const { held } = fileReads;
             if (held != null) {
                 held.started.resolve(undefined);
                 await held.release;
             }
-            return file;
-        }
+            return folderContents[name] as File;
+        },
+        move: fileMoves.isSupported
+            ? (newName: string) =>
+                  Promise.try(() => {
+                      moveFile(newName);
+                  })
+            : undefined
     };
     return fileHandle as unknown as FileSystemFileHandle;
+}
+
+// The browser writes to a temporary file that takes the file's place when the stream closes, and is thrown away when the
+// stream is aborted.
+function buildFakeWritable(folderContents: FakeFolderContents, name: string): WritableStream<Uint8Array<ArrayBuffer>> {
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    return new WritableStream<Uint8Array<ArrayBuffer>>({
+        write: (bytes) => {
+            chunks.push(bytes);
+        },
+        close: () => {
+            folderContents[name] = new File(chunks, name);
+        }
+    });
 }

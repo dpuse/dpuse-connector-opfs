@@ -1,7 +1,9 @@
 // ── DPUse Framework
 import type { AuditObjectContentOptions, AuditObjectContentResult, ConnectionNodeConfig } from '@dpuse/dpuse-shared';
-import { auditObjectContentWithParser, buildPreviewObjectResult, ConnectorError } from '@dpuse/dpuse-shared';
+import { auditObjectContentWithParser, buildPreviewObjectResult } from '@dpuse/dpuse-shared';
+import { ConnectorError, constructNodeError } from '@dpuse/dpuse-shared';
 import type { ConnectorInterface, ConnectorUtilities, FilePreviewerInterface } from '@dpuse/dpuse-shared';
+import type { CreateFolderOptions, DropFolderOptions, DropObjectOptions } from '@dpuse/dpuse-shared';
 import { extractExtensionFromPath, extractPathWithoutExtension, indexObjectStructureWithParser } from '@dpuse/dpuse-shared';
 import type { GetObjectOptions, GetObjectResult, GetReadableStreamOptions } from '@dpuse/dpuse-shared';
 import type { IndexObjectStructureOptions, ListNodesOptions, ListNodesResult } from '@dpuse/dpuse-shared';
@@ -9,11 +11,13 @@ import type { ListObjectStructureEntriesOptions, ListStructureEntriesResult } fr
 import { listObjectStructureEntriesWithParser, loadTool } from '@dpuse/dpuse-shared';
 import { normalizeToError, readTableSchema, resolveRequestSignal, retrieveRecordsWithParser } from '@dpuse/dpuse-shared';
 import type { ParsedRecordsChunk, PreviewObjectOptions, PreviewObjectResult, RetrieveRecordsOptions } from '@dpuse/dpuse-shared';
+import type { RenameNodeOptions, RenameNodeResult, WriteObjectContentOptions } from '@dpuse/dpuse-shared';
 import type { RetrieveRecordsSummary, StructureIndex, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type FolderEntry = FileSystemDirectoryHandle | FileSystemFileHandle;
+type MovableFileHandle = FileSystemFileHandle & { move?: (name: string) => Promise<void> }; // 'move' is not in TypeScript's types yet.
 type TableResource = ReturnType<typeof readTableSchema>;
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -62,6 +66,49 @@ export class Connector implements ConnectorInterface {
                 stream: streamBlob(file, signal),
                 toolConfigs: this.toolConfigs
             });
+        } catch (error) {
+            throw normalizeToError(error);
+        }
+    }
+
+    async createFolder(options: CreateFolderOptions): Promise<void> {
+        try {
+            resolveRequestSignal(options).throwIfAborted();
+            await establishFolder(options.path);
+        } catch (error) {
+            throw normalizeToError(error);
+        }
+    }
+
+    async dropFolder(options: DropFolderOptions): Promise<void> {
+        try {
+            resolveRequestSignal(options).throwIfAborted();
+            const { folderPath, name } = splitPath(options.path);
+            if (name === '') throw new ConnectorError("The files folder can't be dropped.", 'dpuse-connector-opfs.Connector.dropFolder.filesFolder');
+            const folder = await findFolder(folderPath);
+            const entry = folder == null ? undefined : await findEntry(folder, name);
+            if (folder == null || entry?.kind !== 'directory') {
+                throw new ConnectorError(`Folder '${options.path}' not found.`, 'dpuse-connector-opfs.Connector.dropFolder.notFound');
+            }
+            await folder.removeEntry(name, { recursive: true });
+        } catch (error) {
+            throw normalizeToError(error);
+        }
+    }
+
+    // A file's own resource is dropped with it, so the resource is not left in the list as a file of its own.
+    async dropObject(options: DropObjectOptions): Promise<void> {
+        try {
+            resolveRequestSignal(options).throwIfAborted();
+            const { folderPath, name } = splitPath(options.path);
+            const folder = await findFolder(folderPath);
+            const entry = folder == null ? undefined : await findEntry(folder, name);
+            if (folder == null || entry?.kind !== 'file') {
+                throw new ConnectorError(`File '${options.path}' not found.`, 'dpuse-connector-opfs.Connector.dropObject.notFound');
+            }
+            const resourceName = await findOwnResourceName(folder, name);
+            await folder.removeEntry(name);
+            if (resourceName != null) await folder.removeEntry(resourceName);
         } catch (error) {
             throw normalizeToError(error);
         }
@@ -186,6 +233,39 @@ export class Connector implements ConnectorInterface {
         }
     }
 
+    // A file is moved where the browser can, and otherwise copied and the original removed. A folder is always copied,
+    // because browsers differ on whether a folder can be moved. A file's own resource takes the new name too, so it stays
+    // beside the file.
+    async renameNode(options: RenameNodeOptions): Promise<RenameNodeResult> {
+        try {
+            resolveRequestSignal(options).throwIfAborted();
+            if (!isValidName(options.name)) throw new ConnectorError(`'${options.name}' isn't a valid name.`, 'dpuse-connector-opfs.Connector.renameNode.invalidName');
+            const { folderPath, name } = splitPath(options.path);
+            const folder = await findFolder(folderPath);
+            const entry = folder == null || name === '' ? undefined : await findEntry(folder, name);
+            if (folder == null || entry == null) throw new ConnectorError(`'${options.path}' not found.`, 'dpuse-connector-opfs.Connector.renameNode.notFound');
+            const path = `${folderPath}/${options.name}`;
+            if (options.name === name) return { path };
+
+            const resourceName = entry.kind === 'file' ? await findOwnResourceName(folder, name) : undefined;
+            const newResourceName = buildResourceName(options.name);
+            const resourceRename = resourceName == null || resourceName === newResourceName ? undefined : { name: resourceName, newName: newResourceName };
+            if ((await findEntry(folder, options.name)) != null || (resourceRename != null && (await findEntry(folder, resourceRename.newName)) != null)) {
+                throw constructNodeError('nameTaken', `'${path}' already exists.`, 'dpuse-connector-opfs.Connector.renameNode.nameTaken');
+            }
+
+            if (entry.kind === 'directory') {
+                await renameFolder(folder, entry, options.name);
+            } else {
+                await renameFile(folder, entry, options.name);
+                if (resourceRename != null) await renameFile(folder, await folder.getFileHandle(resourceRename.name), resourceRename.newName);
+            }
+            return { path };
+        } catch (error) {
+            throw normalizeToError(error);
+        }
+    }
+
     // Retrieves all records from the object node, with the tool that read its preview.
     async *retrieveRecords(options: RetrieveRecordsOptions): AsyncGenerator<ParsedRecordsChunk, RetrieveRecordsSummary, undefined> {
         const signal = resolveRequestSignal(options);
@@ -195,6 +275,38 @@ export class Connector implements ConnectorInterface {
             const file = await openFile(options.path, signal);
             const requestWaitDuration = performance.now() - requestStartedAt; // Opening the file is waiting for data.
             return yield* retrieveRecordsWithParser({ options, requestWaitDuration, signal, stream: streamBlob(file, signal), toolConfigs: this.toolConfigs });
+        } catch (error) {
+            throw normalizeToError(error);
+        }
+    }
+
+    // The browser writes the bytes to a temporary file that takes the file's place only once all of them are written, so
+    // a failed or aborted write leaves a file it was replacing as it was. A new file is removed again when its write fails.
+    async writeObjectContent(options: WriteObjectContentOptions, content: Blob, chunk: (byteCount: number) => void): Promise<void> {
+        const signal = resolveRequestSignal(options);
+
+        try {
+            signal.throwIfAborted();
+            const { folderPath, name } = splitPath(options.path);
+            const folder = await establishFolder(folderPath);
+            const entry = await findEntry(folder, name);
+            if (entry?.kind === 'directory' || (entry != null && !options.canReplace)) {
+                throw constructNodeError('nameTaken', `'${options.path}' already exists.`, 'dpuse-connector-opfs.Connector.writeObjectContent.nameTaken');
+            }
+            const fileHandle = await folder.getFileHandle(name, { create: true });
+            try {
+                const countedBytes = new TransformStream<Uint8Array, Uint8Array>({
+                    transform(bytes, controller) {
+                        chunk(bytes.byteLength);
+                        controller.enqueue(bytes);
+                    }
+                });
+                const writable = await fileHandle.createWritable();
+                await content.stream().pipeThrough(countedBytes).pipeTo(writable, { signal });
+            } catch (error) {
+                if (entry == null) await removeLeftoverEntry(folder, name);
+                throw error;
+            }
         } catch (error) {
             throw normalizeToError(error);
         }
@@ -219,13 +331,47 @@ async function findFolder(folderPath: string): Promise<FileSystemDirectoryHandle
     }
 }
 
+// The folder a path names below the files folder, made along with any folder above it that is missing.
+async function establishFolder(folderPath: string): Promise<FileSystemDirectoryHandle> {
+    // eslint-disable-next-line n/no-unsupported-features/node-builtins -- The browser's 'navigator', not Node's.
+    const rootFolder = await globalThis.navigator.storage.getDirectory();
+    let folder = await rootFolder.getDirectoryHandle(FILES_FOLDER_NAME, { create: true });
+    let establishedPath = '';
+    for (const name of folderPath.split('/')) {
+        if (name === '') continue;
+        establishedPath += `/${name}`;
+        try {
+            folder = await folder.getDirectoryHandle(name, { create: true });
+        } catch (error) {
+            if (!(error instanceof DOMException && error.name === 'TypeMismatchError')) throw error;
+            throw constructNodeError('nameTaken', `A file already has the path '${establishedPath}'.`, 'dpuse-connector-opfs.establishFolder.nameTaken', { cause: error });
+        }
+    }
+    return folder;
+}
+
+// The file or folder a folder holds by a name, or undefined when it holds neither.
+async function findEntry(folder: FileSystemDirectoryHandle, name: string): Promise<FolderEntry | undefined> {
+    try {
+        return await folder.getFileHandle(name);
+    } catch (error) {
+        if (!isMissingEntryError(error)) throw error;
+    }
+    try {
+        return await folder.getDirectoryHandle(name);
+    } catch (error) {
+        if (isMissingEntryError(error)) return undefined;
+        throw error;
+    }
+}
+
 // The file a path names, or undefined when it does not exist or is a folder.
 async function findFile(path: string): Promise<File | undefined> {
-    const separatorIndex = path.lastIndexOf('/');
-    const folder = await findFolder(path.slice(0, Math.max(separatorIndex, 0)));
+    const { folderPath, name } = splitPath(path);
+    const folder = await findFolder(folderPath);
     if (folder == null) return undefined;
     try {
-        const fileHandle = await folder.getFileHandle(path.slice(separatorIndex + 1));
+        const fileHandle = await folder.getFileHandle(name);
         return await fileHandle.getFile();
     } catch (error) {
         if (isMissingEntryError(error)) return undefined;
@@ -254,6 +400,68 @@ function streamBlob(blob: Blob, signal: AbortSignal): ReadableStream<Uint8Array>
     return blob.stream().pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal });
 }
 
+// The resource beside a file, when no other file shares it. Files with the same name and different extensions share one
+// resource, which stays with those that are left.
+async function findOwnResourceName(folder: FileSystemDirectoryHandle, fileName: string): Promise<string | undefined> {
+    if (fileName.endsWith(RESOURCE_FILE_SUFFIX)) return undefined;
+    const resourceName = buildResourceName(fileName);
+    const stem = extractPathWithoutExtension(fileName) ?? fileName;
+    const entries = await readFolderEntries(folder);
+    const hasResource = entries.some((entry) => entry.kind === 'file' && entry.name === resourceName);
+    const isShared = entries.some(
+        (entry) =>
+            entry.kind === 'file' && entry.name !== fileName && !entry.name.endsWith(RESOURCE_FILE_SUFFIX) && (extractPathWithoutExtension(entry.name) ?? entry.name) === stem
+    );
+    return hasResource && !isShared ? resourceName : undefined;
+}
+
+async function renameFile(folder: FileSystemDirectoryHandle, fileHandle: MovableFileHandle, name: string): Promise<void> {
+    if (fileHandle.move == null) {
+        await copyFile(await fileHandle.getFile(), folder, name);
+        await folder.removeEntry(fileHandle.name);
+    } else {
+        await fileHandle.move(name);
+    }
+}
+
+// A copy that fails part-way is removed, so only the original is left.
+async function renameFolder(folder: FileSystemDirectoryHandle, sourceFolder: FileSystemDirectoryHandle, name: string): Promise<void> {
+    try {
+        await copyFolder(sourceFolder, folder, name);
+    } catch (error) {
+        await removeLeftoverEntry(folder, name);
+        throw error;
+    }
+    await folder.removeEntry(sourceFolder.name, { recursive: true });
+}
+
+async function copyFolder(sourceFolder: FileSystemDirectoryHandle, folder: FileSystemDirectoryHandle, name: string): Promise<void> {
+    const targetFolder = await folder.getDirectoryHandle(name, { create: true });
+    const entries = await readFolderEntries(sourceFolder);
+    for (const entry of entries) {
+        await (entry.kind === 'file' ? copyFile(await entry.getFile(), targetFolder, entry.name) : copyFolder(entry, targetFolder, entry.name));
+    }
+}
+
+async function copyFile(file: File, folder: FileSystemDirectoryHandle, name: string): Promise<void> {
+    const fileHandle = await folder.getFileHandle(name, { create: true });
+    try {
+        await file.stream().pipeTo(await fileHandle.createWritable());
+    } catch (error) {
+        await removeLeftoverEntry(folder, name);
+        throw error;
+    }
+}
+
+// Clears what a failed copy or write left behind. The failure that caused it is the one reported, not one from clearing.
+async function removeLeftoverEntry(folder: FileSystemDirectoryHandle, name: string): Promise<void> {
+    try {
+        await folder.removeEntry(name, { recursive: true });
+    } catch {
+        // Nothing more can be done, and the original failure says what went wrong.
+    }
+}
+
 async function readFolderEntries(folder: FileSystemDirectoryHandle): Promise<FolderEntry[]> {
     return Array.fromAsync(folder.values());
 }
@@ -280,6 +488,21 @@ function selectListedEntries(entries: FolderEntry[]): { describedFileStems: Set<
         .filter((entry) => !isResourceEntry(entry) || !describedFileStems.has(entry.name.slice(0, -RESOURCE_FILE_SUFFIX.length)))
         .toSorted((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === 'directory' ? -1 : 1));
     return { describedFileStems, listedEntries };
+}
+
+// A path's folder and name: '/sales/2026.csv' is in '/sales' and named '2026.csv'.
+function splitPath(path: string): { folderPath: string; name: string } {
+    const separatorIndex = path.lastIndexOf('/');
+    return { folderPath: path.slice(0, Math.max(separatorIndex, 0)), name: path.slice(separatorIndex + 1) };
+}
+
+// A name is one part of a path, so it cannot hold a separator or name a folder by '.' or '..'.
+function isValidName(name: string): boolean {
+    return name !== '' && name !== '.' && name !== '..' && !/[/\\]/u.test(name);
+}
+
+function buildResourceName(fileName: string): string {
+    return `${extractPathWithoutExtension(fileName) ?? fileName}${RESOURCE_FILE_SUFFIX}`;
 }
 
 function constructFolderNodeConfig(folderPath: string, name: string, childCount: number): ConnectionNodeConfig {

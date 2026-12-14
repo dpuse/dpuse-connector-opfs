@@ -1,6 +1,6 @@
 {
     "packages": [
-        "@dpuse/dpuse-shared@1.0.273",
+        "@dpuse/dpuse-shared@1.0.275",
         "valibot@1.6.0"
     ],
     "external": []

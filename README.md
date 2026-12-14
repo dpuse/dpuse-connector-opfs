@@ -31,15 +31,17 @@ Reads the files you add to DPUse, which are kept in this browser's private file 
 
 Connectors conform to a unified interface contract by implementing a specific subset of standard actions. These standardised actions allow the DPUse application to interact with any underlying data source in the same way, enabling Connectors to be built independently and loaded dynamically at runtime.
 
-This connector is a Source connector that supports only read actions. Connectors can also function as a Destination (write-only) or Bidirectional (read/write), depending on the actions they support. The table below lists all connector actions and highlights those supported by this connector.
+This connector is a Bidirectional connector that supports both read and write actions. Connectors can also function as a Source (read-only) or Destination (write-only), depending on the actions they support. The table below lists all connector actions and highlights those supported by this connector.
 
 | Action                        | Supported |
 | :---------------------------- | :-------: |
 | Audit Object Content          |     ✓     |
 | Close Store                   |           |
+| Create Folder                 |     ✓     |
 | Create Object                 |           |
 | Describe Connection           |           |
-| Drop Object                   |           |
+| Drop Folder                   |     ✓     |
+| Drop Object                   |     ✓     |
 | Find Object                   |           |
 | Get Info                      |           |
 | Get Object                    |     ✓     |
@@ -53,8 +55,10 @@ This connector is a Source connector that supports only read actions. Connectors
 | Preview Object                |     ✓     |
 | Query Records                 |           |
 | Remove Records                |           |
+| Rename Node                   |     ✓     |
 | Retrieve Records              |     ✓     |
 | Upsert Records                |           |
+| Write Object Content          |     ✓     |
 
 <!-- SUPPORTED_ACTIONS_END -->
 
@@ -92,14 +96,14 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 
 | Dependency                                                   | Version | License(s) | Document                                                              |
 | :----------------------------------------------------------- | :-----: | :--------- | :-------------------------------------------------------------------- |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.273 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.273-LICENSE.txt) |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.275 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.275-LICENSE.txt) |
 | [valibot](https://github.com/open-circle/valibot)            |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.273 — this month: 2026-12-14
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.275 — this month: 2026-12-14
     - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 
 <!-- DEPENDENCY_LICENSES_END -->
@@ -114,10 +118,10 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                     | Composition                                                                                    |
 | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-connector-opfs.es.js**                                   | 52.6&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;11.8&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `████████████████░░░░`&nbsp;80.5%&nbsp;·&nbsp;42.3&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `██░░░░░░░░░░░░░░░░░░`&nbsp;10.1%&nbsp;·&nbsp;5.3&nbsp;kB                                      |
-| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;9.4%&nbsp;·&nbsp;4.9&nbsp;kB                                       |
+| **dist/dpuse-connector-opfs.es.js**                                   | 57.4&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;12.9&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███████████████░░░░░`&nbsp;74.0%&nbsp;·&nbsp;42.5&nbsp;kB                                     |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `███░░░░░░░░░░░░░░░░░`&nbsp;16.9%&nbsp;·&nbsp;9.7&nbsp;kB                                      |
+| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;9.0%&nbsp;·&nbsp;5.2&nbsp;kB                                       |
 
 Bars show each row's share of its output file.
 
