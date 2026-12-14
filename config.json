@@ -6,7 +6,16 @@
     "description": {
         "en": "Reads the files you add to DPUse, which are kept in this browser's private file system (OPFS). Files stay on this device and are never sent anywhere. Any tab can read them at the same time."
     },
-    "actionNames": ["auditObjectContent", "getObject", "getReadableStream", "indexObjectStructure", "listNodes", "listObjectStructureEntries", "previewObject", "retrieveRecords"],
+    "actionNames": [
+        "auditObjectContent",
+        "getObject",
+        "getReadableStream",
+        "indexObjectStructure",
+        "listNodes",
+        "listObjectStructureEntries",
+        "previewObject",
+        "retrieveRecords"
+    ],
     "category": null,
     "categoryId": "fileStore",
     "firstCreatedAt": null,
@@ -28,5 +37,5 @@
     "vendorAccountURL": null,
     "vendorDocumentationURL": null,
     "vendorHomeURL": null,
-    "version": "1.0.0"
+    "version": "1.1.101"
 }
