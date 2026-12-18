@@ -96,14 +96,14 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 
 | Dependency                                                   | Version | License(s) | Document                                                              |
 | :----------------------------------------------------------- | :-----: | :--------- | :-------------------------------------------------------------------- |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.276 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.276-LICENSE.txt) |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.280 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.280-LICENSE.txt) |
 | [valibot](https://github.com/open-circle/valibot)            |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.276 — this month: 2026-12-14
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.280 — this month: 2026-12-17
     - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 
 <!-- DEPENDENCY_LICENSES_END -->
@@ -118,9 +118,9 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                     | Composition                                                                                    |
 | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-connector-opfs.es.js**                                   | 57.4&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;12.9&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███████████████░░░░░`&nbsp;74.0%&nbsp;·&nbsp;42.5&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `███░░░░░░░░░░░░░░░░░`&nbsp;16.9%&nbsp;·&nbsp;9.7&nbsp;kB                                      |
+| **dist/dpuse-connector-opfs.es.js**                                   | 57.3&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;12.9&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███████████████░░░░░`&nbsp;74.0%&nbsp;·&nbsp;42.4&nbsp;kB                                     |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `███░░░░░░░░░░░░░░░░░`&nbsp;17.0%&nbsp;·&nbsp;9.7&nbsp;kB                                      |
 | &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;9.0%&nbsp;·&nbsp;5.2&nbsp;kB                                       |
 
 Bars show each row's share of its output file.
@@ -164,7 +164,7 @@ This section is updated each time `npm run document` is run. Settings come from 
 | :------------------ | :----- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Vulnerability audit | ✅ On  | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) fails when a shipped dependency has any known vulnerability, or a development dependency has a high or critical one. Part of the [CI workflow](https://github.com/dpuse/dpuse-connector-opfs/actions/workflows/ci.yml) on every push and pull request to `main`. |
 | Supply chain risk   | ✅ On  | [Socket.dev](https://socket.dev) flags malicious packages, typosquatting and suspicious behaviour that may not yet have a CVE.                                                                                                                                                                                              |
-| Security alerts     | ✅ On  | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) alerts when a dependency has a known vulnerability, using the GitHub Advisory Database.                                                                                                                                                            |
+| Security alerts     | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) alerts when a dependency has a known vulnerability, using the GitHub Advisory Database.                                                                                                                                                            |
 | Dependency updates  | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) can open pull requests for new and vulnerable dependency versions. Dependencies are updated by hand with `npm run check` instead.                                                                                                                  |
 
 ### OpenSSF 🚧
