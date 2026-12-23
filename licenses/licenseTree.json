@@ -1,5 +1,5 @@
 {
-  "version": "1.1.105",
+  "version": "1.1.106",
   "name": "@dpuse/dpuse-connector-opfs",
   "dependencies": {
     "@dpuse/dpuse-development": {
@@ -125,7 +125,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.282"
+          "version": "1.0.289"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -201,8 +201,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.282",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.282.tgz",
+      "version": "1.0.289",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.289.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
