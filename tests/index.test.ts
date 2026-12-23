@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { findNodeErrorId } from '@dpuse/dpuse-shared';
 import type { AuditObjectContentOptions, ConnectorActionName, ConnectorUtilities, DeclaredColumnConfig, GetObjectOptions } from '@dpuse/dpuse-shared';
 import type { IndexObjectStructureOptions, ListObjectStructureEntriesOptions } from '@dpuse/dpuse-shared';
-import type { ParsedRecordsChunk, PreviewObjectOptions, RetrieveRecordsOptions } from '@dpuse/dpuse-shared';
+import type { ParsedRecordsChunk, PreviewObjectOptions, RetrieveRecordsChunk, RetrieveRecordsOptions } from '@dpuse/dpuse-shared';
 import type { RetrieveRecordsSummary, WriteObjectContentOptions } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -640,7 +640,7 @@ describe('Connector', () => {
             const options = buildRetrieveOptions({ parserId: 'dpuse-tool-adaltas-csv-parser' });
             const retrieval = createConnector().retrieveRecords(options);
 
-            const receivedChunks: ParsedRecordsChunk[] = [];
+            const receivedChunks: RetrieveRecordsChunk[] = [];
             let result = await retrieval.next();
             while (result.done !== true) {
                 receivedChunks.push(result.value);
