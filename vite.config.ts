@@ -23,7 +23,7 @@ const viteConfig = defineConfig({
             plugins: [Sonda({ filename: 'index', format: 'json', brotli: false, gzip: true, open: false, outputDir: './bundle-analysis-reports/sonda' })]
         },
         sourcemap: 'hidden',
-        target: 'esnext'
+        target: 'es2025'
     },
     // Tests and config files sit in the tsconfig so they get type-checked, but their declarations must not reach the
     // published package. 'entryRoot' keeps the types under 'dist/types/src', where package.json points.

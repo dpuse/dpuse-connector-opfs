@@ -6,7 +6,7 @@
         "exactOptionalPropertyTypes": true,
         "incremental": true,
         "isolatedModules": true,
-        "lib": ["DOM", "ESNext"],
+        "lib": ["DOM", "ES2025", "ESNext.Array"],
         "module": "ESNext",
         "moduleDetection": "force",
         "moduleResolution": "bundler",
@@ -19,7 +19,7 @@
         "skipLibCheck": true,
         "sourceMap": true,
         "strict": true,
-        "target": "ESNext",
+        "target": "ES2025",
         "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
         "types": ["trusted-types"]
     },
