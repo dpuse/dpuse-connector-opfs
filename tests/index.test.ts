@@ -100,6 +100,7 @@ const FILES: FakeFolderContents = {
 };
 
 const CONNECTOR_UTILITIES: ConnectorUtilities = {
+    completeStreamAudit: () => ({ columnConfigs: [], hasHeaders: true }),
     constructColumnAuditor: () => ({ auditRecords: vi.fn(), completeAudit: () => ({ columnConfigs: [], hasHeaders: true }) }),
     hasReadableStreamTransferSupport: () => false,
     inferDataTypes: () => ({ columnConfigs: [], hasHeaders: true }),
@@ -687,6 +688,7 @@ describe('Connector', () => {
             expect(await createConnector().auditObjectContent(options, chunk)).toBe(auditResult);
             expect(shared.auditObjectContentWithParser).toHaveBeenCalledWith(
                 expect.objectContaining({
+                    completeStreamAudit: CONNECTOR_UTILITIES.completeStreamAudit,
                     constructColumnAuditor: CONNECTOR_UTILITIES.constructColumnAuditor,
                     declaredColumnConfigs: undefined,
                     onProgress: chunk,

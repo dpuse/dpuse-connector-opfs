@@ -57,6 +57,7 @@ export class Connector implements ConnectorInterface {
             const file = await openFile(options.path, signal);
             const requestWaitDuration = performance.now() - requestStartedAt; // Finding the resource and opening the file are waiting for data.
             return await auditObjectContentWithParser({
+                completeStreamAudit: this.connectorUtilities.completeStreamAudit,
                 constructColumnAuditor: this.connectorUtilities.constructColumnAuditor,
                 declaredColumnConfigs: tableResource?.declaredColumnConfigs,
                 onProgress: chunk,
