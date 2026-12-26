@@ -6,6 +6,7 @@
 [![CI](https://github.com/dpuse/dpuse-connector-opfs/actions/workflows/ci.yml/badge.svg)](https://github.com/dpuse/dpuse-connector-opfs/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/dpuse/dpuse-connector-opfs/actions/workflows/codeql.yml/badge.svg)](https://github.com/dpuse/dpuse-connector-opfs/security/code-scanning)
 ![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdpuse%2Fdpuse-connector-opfs%2Fmain%2Fcode-health-reports%2Fvitest%2Fbadge.json)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dpuse_dpuse-connector-opfs&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dpuse_dpuse-connector-opfs)
 [![DPUse version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.dpuse.app%2Fconfigs%2Fdpuse-connector-opfs&query=%24.data.version&prefix=v&label=DPUse&color=blue)](https://github.com/dpuse/dpuse-connector-opfs/releases/latest)
 
 Reads files added to the browser's private file system (OPFS).
@@ -95,14 +96,14 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 
 | Dependency                                                   | Version | License(s) | Document                                                                                                                      |
 | :----------------------------------------------------------- | :-----: | :--------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.292 | MIT        | [LICENSE](https://github.com/dpuse/dpuse-connector-opfs/blob/main/licenses/downloads/@dpuse/dpuse-shared@1.0.292-LICENSE.txt) |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.293 | MIT        | [LICENSE](https://github.com/dpuse/dpuse-connector-opfs/blob/main/licenses/downloads/@dpuse/dpuse-shared@1.0.293-LICENSE.txt) |
 | [valibot](https://github.com/open-circle/valibot)            |  1.6.0  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-connector-opfs/blob/main/licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.292 — this month: 2026-12-25
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.293 — this month: 2026-12-26
     - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 
 <!-- DEPENDENCY_LICENSES_END -->
@@ -117,10 +118,10 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                     | Composition                                                                                    |
 | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-connector-opfs.es.js**                                   | 58.5&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;13.2&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███████████████░░░░░`&nbsp;74.1%&nbsp;·&nbsp;43.3&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `███░░░░░░░░░░░░░░░░░`&nbsp;16.7%&nbsp;·&nbsp;9.8&nbsp;kB                                      |
-| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;9.1%&nbsp;·&nbsp;5.3&nbsp;kB                                       |
+| **dist/dpuse-connector-opfs.es.js**                                   | 59.2&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;13.5&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███████████████░░░░░`&nbsp;75.1%&nbsp;·&nbsp;44.4&nbsp;kB                                     |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `███░░░░░░░░░░░░░░░░░`&nbsp;16.5%&nbsp;·&nbsp;9.8&nbsp;kB                                      |
+| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;8.4%&nbsp;·&nbsp;5.0&nbsp;kB                                       |
 
 Bars show each row's share of its output file.
 
@@ -147,7 +148,7 @@ This section is updated each time `npm run document` is run. Settings come from 
 | Check         | Status | What it does                                                                                                                                                                                                                                                                                                          |
 | :------------ | :----- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linting       | ✅ On  | [ESLint](https://eslint.org) checks the code for errors and style problems, and the [TypeScript](https://www.typescriptlang.org/) compiler type-checks the whole project. Part of the [CI workflow](https://github.com/dpuse/dpuse-connector-opfs/actions/workflows/ci.yml) on every push and pull request to `main`. |
-| Code analysis | ❌ Off | [SonarCloud](https://sonarcloud.io) checks every push for bugs, code smells and vulnerabilities.                                                                                                                                                                                                                      |
+| Code analysis | ✅ On  | [SonarCloud](https://sonarcloud.io) checks every push for bugs, code smells and vulnerabilities.                                                                                                                                                                                                                      |
 
 ### Security Analysis
 
