@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.14.0",
-    "generatedAt": "2026-12-26T15:22:54.172Z",
+    "generatedAt": "2026-12-27T15:52:21.476Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,8 +21,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 5107,
-      "gzip": 171,
+      "uncompressed": 5062,
+      "gzip": 170,
       "brotli": 0,
       "parent": "dist/dpuse-connector-opfs.es.js"
     },
@@ -30,8 +30,8 @@
       "kind": "asset",
       "name": "dist/dpuse-connector-opfs.es.js",
       "type": "script",
-      "uncompressed": 60779,
-      "gzip": 13824,
+      "uncompressed": 60584,
+      "gzip": 13763,
       "brotli": 0
     },
     {
@@ -39,15 +39,15 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 83489
+      "uncompressed": 84844
     },
     {
       "kind": "chunk",
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 45660,
-      "gzip": 10636,
+      "uncompressed": 45757,
+      "gzip": 10638,
       "brotli": 0,
       "parent": "dist/dpuse-connector-opfs.es.js"
     },
@@ -56,15 +56,15 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 17264
+      "uncompressed": 16990
     },
     {
       "kind": "chunk",
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 10012,
-      "gzip": 3017,
+      "uncompressed": 9765,
+      "gzip": 2956,
       "brotli": 0,
       "parent": "dist/dpuse-connector-opfs.es.js"
     }
