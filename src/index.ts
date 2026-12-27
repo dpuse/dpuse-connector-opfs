@@ -38,11 +38,9 @@ const DESCRIBED_FILE_ICON_DARK = buildDescribedFileIcon('#a1a1aa', '#4ade80');
 // Reads the files the user has added to the browser's private file system (OPFS). A path names a file below the files
 // folder, e.g. '/sales/2026.csv', and is also its id. Reading a file takes no lock, so other tabs can read it too.
 export class Connector implements ConnectorInterface {
-    private readonly connectorUtilities: ConnectorUtilities;
     private readonly toolConfigs;
 
-    constructor(connectorUtilities: ConnectorUtilities, toolConfigs: ToolConfig[]) {
-        this.connectorUtilities = connectorUtilities;
+    constructor(_connectorUtilities: ConnectorUtilities, toolConfigs: ToolConfig[]) {
         this.toolConfigs = toolConfigs;
     }
 
@@ -57,8 +55,6 @@ export class Connector implements ConnectorInterface {
             const file = await openFile(options.path, signal);
             const requestWaitDuration = performance.now() - requestStartedAt; // Finding the resource and opening the file are waiting for data.
             return await auditObjectContentWithParser({
-                completeStreamAudit: this.connectorUtilities.completeStreamAudit,
-                constructColumnAuditor: this.connectorUtilities.constructColumnAuditor,
                 declaredColumnConfigs: tableResource?.declaredColumnConfigs,
                 onProgress: chunk,
                 options,
@@ -215,7 +211,6 @@ export class Connector implements ConnectorInterface {
                 declaredColumnConfigs: tableResource?.declaredColumnConfigs,
                 declaredReadingConfig,
                 filePreview,
-                inferDataTypes: this.connectorUtilities.inferDataTypes,
                 readingChoiceConfig: {
                     dataFormatId: options.dataFormatId,
                     encodingId: options.encodingId,
