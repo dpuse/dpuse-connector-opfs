@@ -213,6 +213,7 @@ export class Connector implements ConnectorInterface {
                 filePreview,
                 readingChoiceConfig: {
                     dataFormatId: options.dataFormatId,
+                    delimitedTextReadingConfig: options.delimitedTextReadingConfig,
                     encodingId: options.encodingId,
                     hasHeaders: undefined,
                     parserId: options.parserId,
