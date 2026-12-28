@@ -589,7 +589,7 @@ describe('Connector', () => {
                 return structureIndex;
             });
             const chunk = vi.fn();
-            const options = buildIndexStructureOptions({ parserId: 'dpuse-tool-streamparser-json-parser' });
+            const options = buildIndexStructureOptions({ parserId: 'dpuse-tool-streamparser-json-reader' });
 
             expect(await createConnector().indexObjectStructure(options, chunk)).toBe(structureIndex);
             expect(shared.indexObjectStructureWithParser).toHaveBeenCalledWith({
