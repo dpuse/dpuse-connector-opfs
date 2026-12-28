@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.15.0",
-    "generatedAt": "2026-12-28T10:20:16.841Z",
+    "generatedAt": "2026-12-28T13:59:06.877Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -31,7 +31,7 @@
       "name": "dist/dpuse-connector-opfs.es.js",
       "type": "script",
       "uncompressed": 62466,
-      "gzip": 14293,
+      "gzip": 14291,
       "brotli": 0
     },
     {
@@ -47,7 +47,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 47493,
-      "gzip": 11148,
+      "gzip": 11146,
       "brotli": 0,
       "parent": "dist/dpuse-connector-opfs.es.js"
     },
